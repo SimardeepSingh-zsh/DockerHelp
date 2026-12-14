@@ -1,24 +1,24 @@
+# Use a lightweight, supported base image (Python 3.9 is end of life).
+# A Dockerfile must start with FROM; the old version ran RUN before FROM and
+# then referenced an undefined "builder" stage, so it never built.
+FROM python:3.12-slim
+
 # Create a non-root user
-RUN groupadd -r appgroup && useradd -r -g appgroup appuser
+RUN groupadd --system --gid 10001 appgroup \
+    && useradd --system --uid 10001 --gid appgroup --no-create-home appuser
 
 WORKDIR /app
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy source code and set permissions
+# Copy source code. Use COPY instead of ADD for copying files.
+# Leave it owned by root so the app user can read but not modify its own code.
 COPY . .
-RUN chown -R appuser:appgroup /app
 
-# Switch to the non-root user
-USER appuser
-
-CMD ["python", "app.py"]
-
-# Use COPY instead of ADD for copying files
 # Expose the application port (if applicable)
 EXPOSE 5000
-# Use a lightweight base image (e.g., Alpine or slim version of the base image)
-FROM python:3.9-slim
-# Use multi-stage builds to reduce image size
-FROM builder AS final
-# Use a non-root user to run the application
+
+# Switch to the non-root user (numeric UID so Kubernetes can verify runAsNonRoot)
+USER 10001
+
+CMD ["python", "app.py"]

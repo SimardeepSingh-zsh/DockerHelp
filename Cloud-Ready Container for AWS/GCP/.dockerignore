@@ -1,0 +1,7 @@
+# Keep credentials and local files out of the build context (and the image)
+creds.json
+*.pem
+*.key
+*service-account*.json
+.env
+.git
